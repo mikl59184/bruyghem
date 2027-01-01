@@ -37,7 +37,7 @@ const titre = () => {
   <div class="h"><h1>Le Carillon<br>de Bruyghem</h1><p>Épisode 1, la cloche disparue</p></div>
   <div class="f">${S.commence ? '<button class="b or" id="rep">Reprendre l’enquête</button>' : ''}
   ${Installer.possible() ? `<button class="b li ins" id="ins"><img src="icones/icone-192.png" alt="">Installer sur l’écran d’accueil</button>` : ''}
-  <div class="row"><button class="b ${S.commence ? 'li' : 'or'}" id="nou">${S.commence ? 'Recommencer' : 'Commencer'}</button><button class="b li" id="son">${S.son ? 'Couper le son' : 'Activer le son'}</button></div></div>`, 'ti'); Son.theme('titre');
+  <div class="row"><button class="b ${S.commence ? 'li' : 'or'}" id="nou">${S.commence ? 'Recommencer' : 'Commencer'}</button><button class="b li" id="son">${S.son ? 'Couper le son' : 'Activer le son'}</button></div>${S.fini ? '<a class="lien" href="episode2/">Jouer à l’épisode 2</a>' : ''}</div>`, 'ti'); Son.theme('titre');
   const debut = () => { const son = S.son; S = neuf(); S.son = son; S.commence = true; save(); dialogue(INTRO.map(l => ['place', ...l]), () => scene(0)); };
   if (S.commence) $('#rep').onclick = () => { tic(); scene(S.lieu); };
   $('#nou').onclick = () => {
@@ -124,7 +124,7 @@ const enigme = (id, rejoue = false) => {
   const quitte = () => rejoue ? carnet() : scene(E.lieu);
   voir(`<header><div><span>Énigme ${IDS.indexOf(id) + 1}, <span id="val">${vaut()}</span> points</span><span style="display:flex;gap:10px;align-items:center">${hp()}<button id="q">Quitter</button></span></div><h1>${E.nom}</h1></header>
   <div class="cor"><p>${esc(E.enonce)}</p>${E.faits ? `<ul>${E.faits.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}<div id="z" style="display:flex;flex-direction:column;gap:12px"></div>
-  <div class="msg"><i></i><p aria-live="polite">Prenons notre temps. Un indice coûte une pièce.</p></div></div>
+  ${E.type === 'phrase' ? `<details class="mem"><summary>Relire le carnet</summary><ul>${IDS.filter(i => i in S.res && i !== id).map(i => `<li>${esc(ENIGMES[i].note)}</li>`).join('')}</ul></details>` : ''}<div class="msg"><i></i><p aria-live="polite">Prenons notre temps. Un indice coûte une pièce.</p></div></div>
   <footer><div class="row ind">${[0, 1, 2].map(k => `<button class="b li" data-h="${k}">Indice ${k + 1}</button>`).join('')}</div>
   <div class="row">${auto ? '<button class="b or" id="raz">Recommencer</button>' : '<button class="b or" id="val2">Valider</button>'}<span class="cpt" id="pc" style="flex:none;align-self:center">Pièces ${S.pieces}</span></div></footer>`, 'en');
   const msg = (t, h = 'joyeux') => { $('.msg p').textContent = t; $('.msg i').style.backgroundImage = `url(${im('bas-' + h)})`; $('.msg').scrollIntoView({ block: 'nearest' }); };
@@ -232,7 +232,7 @@ const JEUX = {
 const fin = () => dialogue(FIN, () => {
   S.fini = true; save(); Son.minuit();
   const p = score();
-  voir(`<h1 style="margin-top:auto">À suivre…</h1><img src="${im('aug-surprise')}" alt="Augustine, surprise" style="margin:0"><p>Fin de l’épisode 1. La cloche disparue est retrouvée. Mais qui a sonné minuit ?</p><strong>${p} points sur ${total}</strong><p>${p === total ? 'Sans une seule erreur. Augustine te confierait sa loupe.' : p > total * .85 ? 'Augustine hoche la tête. Venant d’elle, c’est énorme.' : 'L’enquête est bouclée. Basile veut déjà recommencer.'}</p><button class="b or">Retour au titre</button>`, 'ok');
+  voir(`<h1 style="margin-top:auto">À suivre…</h1><img src="${im('aug-surprise')}" alt="Augustine, surprise" style="margin:0"><p>Fin de l’épisode 1. La cloche disparue est retrouvée. Mais qui a sonné minuit ?</p><strong>${p} points sur ${total}</strong><p>${p === total ? 'Sans une seule erreur. Augustine te confierait sa loupe.' : p > total * .85 ? 'Augustine hoche la tête. Venant d’elle, c’est énorme.' : 'L’enquête est bouclée. Basile veut déjà recommencer.'}</p><a class="lien" href="episode2/">Jouer à l’épisode 2</a><button class="b or">Retour au titre</button>`, 'ok');
   $('.ok .b').onclick = () => { tic(); titre(); };
 });
 

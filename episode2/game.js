@@ -47,7 +47,7 @@ const titre = () => {
   <div class="h"><h1>Le Carillon<br>de Bruyghem</h1><p>${EP.sous}</p></div>
   <div class="f">${S.commence ? '<button class="b or" id="rep">Reprendre l’enquête</button>' : ''}
   
-  <div class="row"><button class="b ${S.commence ? 'li' : 'or'}" id="nou">${S.commence ? 'Recommencer' : 'Commencer'}</button><button class="b li" id="son">${S.son ? 'Couper le son' : 'Activer le son'}</button></div></div>`, 'ti'); Son.theme('titre'); neige($('.ti'), 'titre');
+  <div class="row"><button class="b ${S.commence ? 'li' : 'or'}" id="nou">${S.commence ? 'Recommencer' : 'Commencer'}</button><button class="b li" id="son">${S.son ? 'Couper le son' : 'Activer le son'}</button></div>${/\/bruyghem\//.test(location.pathname) ? '<a class="lien" href="../">Jouer à l’épisode 1</a>' : ''}</div>`, 'ti'); Son.theme('titre'); neige($('.ti'), 'titre');
   const debut = () => { const son = S.son; S = neuf(); S.son = son; S.commence = true; save(); dialogue(INTRO.map(l => [EP.debut, ...l]), () => scene(0)); };
   if (S.commence) $('#rep').onclick = () => { tic(); scene(S.lieu); };
   $('#nou').onclick = () => {
@@ -68,7 +68,7 @@ const dialogue = (L, suite) => {
   const portrait = (q, cote, on) => { const p = QUI[q], e = q in expr ? expr[q] : ''; return `<div class="per ${cote} ${q} ${p.flip ? 'flip' : ''} ${on ? 'on' : 'off'}"><img src="${im(p.img[e])}" alt="${p.nom}"></div>`; };
   const montre = () => {
     const [d, q, e, t] = L[i];
-    if (d !== dec) { dec = d; Son.theme(d); neige($('.pic'), d); droite = null; $('.bg').src = im(d + '-flou'); }
+    if (d !== dec) { dec = d; const jour = d.replace('-nuit', ''); Son.theme(jour); neige($('.pic'), jour); droite = null; $('.bg').src = im(d + '-flou'); }
     if (q in expr) expr[q] = e;
     if (q !== 'A' && q !== 'N') droite = q;
     else if (!droite) { const n = L.slice(i).find(l => l[0] === d && l[1] !== 'A' && l[1] !== 'N'); droite = n ? n[1] : null; if (droite === 'B' && n[2]) expr.B = n[2]; }
@@ -87,10 +87,11 @@ const entete = n => `<div class="top"><div class="nom">${n}</div><span style="fl
 const scene = (n, texte) => {
   const ch = EP.chap[S.chap]; if (ch && lieuFini(ch.dernier)) return fin(ch);
   if (ch && ch.intro && n === ch.premier && !(n in S.vus)) { S.vus[n] = 1; S.lieu = n; save(); return dialogue(ch.intro, () => scene(n)); }
+  if (LIEUX[n].entree && !(n in S.vus)) { S.vus[n] = 1; S.lieu = n; save(); return dialogue(LIEUX[n].entree, () => scene(n)); }
   S.lieu = n; save();
   const L = LIEUX[n], pret = n < NL - 1 && lieuFini(n) && ouvert(n + 1);
   const badge = (o, x, y) => o.e && !(o.e in S.res) && (!o.apres || o.apres in S.res) ? `<span class="bad" style="${px(x, y)}">!</span>` : '';
-  voir(`<div class="pic"><div class="in"><img class="bg" src="${im(L.id)}" alt="${L.nom}">
+  voir(`<div class="pic"><div class="in"><img class="bg" src="${im(L.img || L.id)}" alt="${L.nom}">
   ${L.persos.map(p => `<div class="p" style="${px(p.x, 1244 - p.w * 4 / 3, p.w, p.w * 1135 / 864)}"><img src="${im(Object.values(QUI[p.q].img)[0])}" alt="" style="width:100%"></div>`).join('')}
   ${L.objets.map((o, i) => `<button class="z" data-o="${i}" aria-label="${o.n}" style="${px(...o.zone)}"></button>`).join('')}
   ${L.persos.map((o, i) => `<button class="z" data-p="${i}" aria-label="Parler à ${QUI[o.q].nom}" style="${px(...o.zone)}"></button>`).join('')}
@@ -101,7 +102,7 @@ const scene = (n, texte) => {
   <div class="row"><button class="b ${pret && !(n + 1 in S.vus) ? 'or' : 'li'}" id="map">Carte</button><button class="b li" id="car">Carnet</button><button class="b li" id="men">Menu</button>${hp()}</div></div>`);
   S.vus[n] = 1; save(); Son.theme(L.id); fit = caler; caler(); neige($('.pic'), L.id);
   const dire = t => { tic(); $('.pan p').textContent = t; };
-  const joue = o => dialogue(ENIGMES[o.e].avant.map(l => [L.id, ...l]), () => enigme(o.e));
+  const joue = o => dialogue(ENIGMES[o.e].avant.map(l => [L.img || L.id, ...l]), () => enigme(o.e));
   $$('[data-o]').forEach(b => b.onclick = () => { const o = L.objets[b.dataset.o]; if (!o.e || o.e in S.res) return dire(o.t); if (o.apres && !(o.apres in S.res)) return dire(o.avant); tic(); joue(o); });
   $$('[data-p]').forEach(b => b.onclick = () => { const o = L.persos[b.dataset.p]; if (!o.e || o.e in S.res) return dire(o.idle); if (o.apres && !(o.apres in S.res)) return dire(o.avant); tic(); joue(o); });
   $$('[data-c]').forEach(b => b.onclick = () => { S.pris[kl(n) + b.dataset.c] = 1; S.pieces++; save(); b.remove(); Son.piece(); $('.cpt').innerHTML = `Énigmes ${faites()}/${NB} &nbsp; Pièces ${S.pieces}`; $('.pan p').textContent = 'Une pièce ! De quoi payer un indice.'; });
@@ -111,7 +112,7 @@ const scene = (n, texte) => {
 /* ---- carte ---- */
 const carte = () => {
   voir(`<div class="pic"><div class="in"><img class="bg" src="${im('carte')}" alt="Bruyghem vue du ciel">${LIEUX.map((l, i) => LIEUX.some((m, j) => j !== i && m.id === l.id && (j > i ? ouvert(j) : !ouvert(i))) ? '' : `<button class="pin ${ouvert(i) && !(i in S.vus) ? 'new' : ''}" data-i="${i}" style="${px(...l.pin)}" ${ouvert(i) ? '' : 'disabled'}>${l.court || l.nom}</button>`).join('')}</div></div>${entete('Bruyghem')}
-  <div class="pan"><p style="min-height:0">${S.chap >= EP.chap.length ? 'Le chapitre est fini. Tu peux flâner où tu veux.' : 'Où veux-tu aller ? Les lieux s’ouvrent quand les énigmes du précédent sont résolues.'}</p><button class="b li">Retour</button></div>`);
+  <div class="pan"><p style="min-height:0">${S.chap >= EP.chap.length ? 'L’affaire est close. Tu peux flâner où tu veux.' : 'Où veux-tu aller ? Les lieux s’ouvrent quand les énigmes du précédent sont résolues.'}</p><button class="b li">Retour</button></div>`);
   Son.theme('titre'); fit = caler; caler();
   $$('.pin').forEach(b => b.onclick = () => { tic(); scene(+b.dataset.i); });
   $('.pan .b').onclick = () => { tic(); scene(S.lieu); };
@@ -129,7 +130,7 @@ const carnet = () => {
 
 /* ---- énigmes ---- */
 const enigme = (id, rejoue = false) => {
-  const E = ENIGMES[id], auto = ['cruches', 'glisse', 'tringles', 'picross', 'anneaux', 'traversee', 'vannes', 'dalles'].includes(E.type);
+  const E = ENIGMES[id], auto = ['cruches', 'glisse', 'tringles', 'picross', 'anneaux', 'traversee', 'vannes', 'dalles', 'fleau', 'hanoi', 'nim'].includes(E.type);
   const vaut = () => Math.round(E.pts * Math.max(.5, 1 - .1 * (S.err[id] || 0)));
   const quitte = () => rejoue ? carnet() : scene(E.lieu);
   voir(`<header><div><span>Énigme ${IDS.indexOf(id) + 1}, <span id="val">${vaut()}</span> points</span><span style="display:flex;gap:10px;align-items:center">${hp()}<button id="q">Quitter</button></span></div><h1>${E.nom}</h1></header>
@@ -154,7 +155,7 @@ const enigme = (id, rejoue = false) => {
     if (!rejoue) { S.res[id] = pts; save(); }
     const bas = IDS.indexOf(id) % 2;
     voir(`<img src="${im(bas ? 'bas-joyeux' : 'aug-sourire')}" alt=""><h1>${bas ? 'Bien joué !' : 'Élémentaire !'}</h1><p>${esc(E.expl)}</p>${rejoue ? '' : `<strong>${pts} points</strong>`}<button class="b or">Continuer</button>`, 'ok');
-    $('.ok .b').onclick = () => { tic(); rejoue ? carnet() : E.apres.length ? dialogue(E.apres.map(l => [LIEUX[E.lieu].id, ...l]), () => scene(E.lieu)) : scene(E.lieu); };
+    $('.ok .b').onclick = () => { tic(); rejoue ? carnet() : E.apres.length ? dialogue(E.apres.map(l => [LIEUX[E.lieu].img || LIEUX[E.lieu].id, ...l]), () => scene(E.lieu)) : scene(E.lieu); };
   };
   const rate = t => { faux(); if (!rejoue) { S.err[id] = (S.err[id] || 0) + 1; save(); $('#val').textContent = vaut(); } msg(t || 'Pas tout à fait. On relit l’énoncé ensemble ?', 'inquiet'); };
   const payer = () => {
@@ -177,6 +178,44 @@ const cadran = (h, m, flou) => { const a = (h % 12 + m / 60) * 30, b = m * 6; re
 const FL = d => `<svg viewBox="0 0 22 14" width="22" height="14"><path d="${d}" fill="none" stroke="#ffd58a" stroke-width="3.5" stroke-linecap="round"/></svg>`, HAUT = 'M3 11L11 3L19 11', BAS = 'M3 3L11 11L19 3';
 
 const JEUX = {
+  fleau(z, E, { msg, gagne, payer }) {
+    const X = E.croc, [hf, pf] = E.fixe, LI = X.map((_, i) => i).filter(i => i !== hf); let c, sel, fini = false;
+    const perm = a => a.length < 2 ? [a] : a.flatMap((x, i) => perm([...a.slice(0, i), ...a.slice(i + 1)]).map(p => [x, ...p]));
+    const bons = perm(E.poids).filter(p => p.reduce((t, w, k) => t + w * X[LI[k]], 0) + pf * X[hf] === 0);
+    const tot = () => c.reduce((t, w, i) => t + (w || 0) * X[i], 0);
+    const m = () => {
+      const t = tot(), an = Math.max(-9, Math.min(9, t * .45)), px = i => 150 + X[i] * 40;
+      z.innerHTML = `<svg class="fle" viewBox="0 -16 300 158" role="img" aria-label="Balancier, ${t ? 'penché à ' + (t < 0 ? 'gauche' : 'droite') : 'droit'}"><path d="M150 134L134 36H166z" fill="#5a3a24"/><g class="bra" style="transform:rotate(${an}deg);transform-origin:150px 34px"><path d="M18 34H282" stroke="#8a5a30" stroke-width="10" stroke-linecap="round"/>${X.map((d, i) => `<g data-h="${i}" class="cro" role="button" tabindex="0" aria-label="Crochet ${Math.abs(d)} à ${d < 0 ? 'gauche' : 'droite'}${c[i] ? ', poids ' + c[i] : ', vide'}"><rect x="${px(i) - 19}" y="8" width="38" height="104" fill="#0000"/><text x="${px(i)}" y="20" text-anchor="middle" font-size="14" fill="#6b4a3c">${Math.abs(d)}</text><path d="M${px(i)} 38V54" stroke="#4a3a34" stroke-width="3"/>${c[i] ? `<rect x="${px(i) - 16}" y="54" width="32" height="${24 + c[i] * 2.5}" rx="5" fill="${i === hf ? '#8b5a4a' : '#d9a04e'}" stroke="#4a2f1c" stroke-width="2"/><text x="${px(i)}" y="74" text-anchor="middle" font-size="19" font-weight="600" fill="${i === hf ? '#fff3df' : '#2a1a35'}">${c[i]}</text>` : `<circle cx="${px(i)}" cy="60" r="6" fill="none" stroke="#4a3a34" stroke-width="3"/>`}</g>`).join('')}</g><circle cx="150" cy="34" r="8" fill="#ffd58a" stroke="#4a2f1c" stroke-width="3"/></svg>
+      <div class="lin" style="grid-template-columns:repeat(${E.poids.length},minmax(0,1fr))">${E.poids.map(w => `<button class="${sel === w ? 'moi' : c.includes(w) && c[hf] !== w || c.indexOf(w, hf + 1) > 0 ? 'pris' : ''}" data-w="${w}" aria-label="Poids ${w}">${w}</button>`).join('')}</div><button class="bt" id="pou">Coup de pouce</button>`;
+      $$('[data-w]', z).forEach(b => b.onclick = () => { if (fini) return; tic(); const w = +b.dataset.w; sel = sel === w ? null : w; m(); });
+      $$('.cro', z).forEach(g => { const i = +g.dataset.h, va = () => { if (fini) return; if (i === hf) return msg('Celui-là est rouillé, il ne bougera pas.', 'concentre'); if (sel === null) { if (!c[i]) return msg('Choisis d’abord un poids.', 'concentre'); tic(); sel = c[i]; c[i] = 0; return m(); } const o = c.findIndex((w, k) => w === sel && k !== hf); if (o >= 0) c[o] = c[i]; c[i] = sel; sel = null; Son.verse(); m(); teste(); }; g.onclick = va; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); va(); } }; });
+      $('#pou').onclick = () => { if (fini) return; const b = bons.map(p => [p, p.filter((w, k) => c[LI[k]] === w).length]).sort((a, d) => d[1] - a[1])[0][0], k = b.findIndex((w, q) => c[LI[q]] !== w); if (k < 0) return; const prix = payer(), i = LI[k], w = b[k], o = c.findIndex((x, q) => x === w && q !== hf); if (o >= 0) c[o] = c[i]; c[i] = w; sel = null; m(); msg(`Le ${w} va là. ${prix}`, 'concentre'); teste(); };
+    };
+    const teste = () => { if (LI.every(i => c[i])) { if (!tot()) { fini = true; msg('Parfaitement droit !'); setTimeout(gagne, 900); } else msg(`Tout est accroché, mais ça penche encore à ${tot() < 0 ? 'gauche' : 'droite'}. Pose un poids sur un autre pour les échanger.`, 'concentre'); } };
+    const raz = () => { if (fini) return; c = X.map((_, i) => i === hf ? pf : 0); sel = null; m(); }; raz(); return raz;
+  },
+  hanoi(z, E, { msg, gagne, payer }) {
+    const D = [...Array(E.n).keys()]; let p, sel, n, his, fini = false;
+    const haut = a => D.find(d => p[d] === a);
+    const suivant = () => { const cle = q => q.join(''), file = [[p.slice(), null]], vu = new Set([cle(p)]); for (let h = 0; h < file.length; h++) { const [q, pr] = file[h]; if (q.every(x => x === 2)) return pr; for (let a = 0; a < 3; a++) { const d = D.find(k => q[k] === a); if (d === undefined) continue; for (let b = 0; b < 3; b++) { const e = D.find(k => q[k] === b); if (a === b || (e !== undefined && e < d)) continue; const r = q.slice(); r[d] = b; if (!vu.has(cle(r))) { vu.add(cle(r)); file.push([r, pr || [a, b]]); } } } } return null; };
+    const roue = (d, y) => { const r = 15 + d * 9, k = ['#f0c878', '#dca552', '#c48a3c', '#a9443d'][d]; return `<g transform="translate(50 ${y})"><rect x="${-r}" y="-10" width="${2 * r}" height="20" rx="4" fill="${k}" stroke="#3a2340" stroke-width="2"/>${[...Array(Math.floor(r / 4))].map((_, i) => `<path d="M${-r + 6 + i * 8}-10V10" stroke="#3a2340" stroke-opacity=".35" stroke-width="2"/>`).join('')}</g>`; };
+    const m = () => { z.innerHTML = `<div class="g3">${[0, 1, 2].map(a => { const l = D.filter(d => p[d] === a).reverse(); return `<button class="axe ${sel === a ? 'on' : ''}" data-a="${a}" aria-label="Axe ${a + 1}, ${l.length} roue${l.length > 1 ? 's' : ''}"><svg viewBox="0 0 100 124"><path d="M50 14V112M6 114H94" stroke="#6b4a3c" stroke-width="7" stroke-linecap="round"/>${l.map((d, i) => roue(d, 100 - i * 22 - (sel === a && i === l.length - 1 ? 9 : 0))).join('')}</svg></button>`; }).join('')}</div><p style="text-align:center">Déplacements : <span id="dh">${n}</span></p><div class="row"><button class="bt" id="ann">Annuler</button><button class="bt" id="pou">Coup de pouce</button></div>`;
+      $$('[data-a]', z).forEach(b => b.onclick = () => { if (fini) return; const a = +b.dataset.a; if (sel === null) { if (haut(a) === undefined) return msg('Cet axe est vide.', 'concentre'); tic(); sel = a; return m(); } const s = sel; sel = null; if (s === a) { tic(); return m(); } if (haut(a) !== undefined && haut(a) < haut(s)) { m(); return msg('Trop lourde ! Elle casserait les dents de la petite.', 'inquiet'); } va(s, a); });
+      $('#ann').onclick = () => { if (fini) return; const h = his.pop(); if (!h) return msg('Rien à annuler.', 'concentre'); p = h; n--; sel = null; tic(); m(); };
+      $('#pou').onclick = () => { if (fini) return; const s = suivant(); if (!s) return; const prix = payer(); sel = null; va(...s); if (!fini) msg(`De l’axe ${s[0] + 1} à l’axe ${s[1] + 1}. ${prix}`, 'concentre'); }; };
+    const va = (a, b) => { his.push(p.slice()); p[haut(a)] = b; n++; Son.verse(); m(); if (/^(Trop|Cet|Rien)/.test($('.msg p').textContent)) msg('Voilà, tout doucement.'); if (p.every(x => x === 2)) { fini = true; msg('La grande roue est sortie !'); setTimeout(gagne, 900); } };
+    const raz = () => { if (fini) return; p = D.map(() => 0); sel = null; n = 0; his = []; m(); }; raz(); return raz;
+  },
+  nim(z, E, { msg, gagne, payer }) {
+    let f, q, tour, fini = false, tm = 0; const QC = ['', 'moi', 'lui'];
+    const m = () => { z.innerHTML = `<div class="coups">${[...Array(E.n)].map((_, i) => `<i class="${i < f.length ? QC[f[i]] : ''}">${i + 1}</i>`).join('')}</div><p style="text-align:center">${f.length < E.n ? `Il reste ${E.n - f.length} coup${E.n - f.length > 1 ? 's' : ''}. ${tour === 1 ? 'À toi, Basile.' : 'Octave tire sa corde…'}` : ''}</p><div class="g3">${[1, 2, 3].map(k => `<button class="bt" data-k="${k}" ${tour === 1 && k <= E.n - f.length ? '' : 'disabled'}>${k} coup${k > 1 ? 's' : ''}</button>`).join('')}</div><button class="bt" id="pou" ${tour === 1 && f.length < E.n ? '' : 'disabled'}>Coup de pouce</button>`;
+      $$('[data-k]', z).forEach(b => b.onclick = () => joue(+b.dataset.k));
+      $('#pou').onclick = () => { const r = (E.n - f.length) % 4; if (!r) return msg('De là, Octave peut toujours gagner s’il ne se trompe pas. Recommence, c’est gratuit.', 'inquiet'); const prix = payer(); joue(r); msg(`${r} coup${r > 1 ? 's' : ''}, pour lui en laisser ${E.n - f.length}. ${prix}`, 'concentre'); }; };
+    const sonne = (k, qui) => { for (let i = 0; i < k; i++) f.push(qui); Son.cloche(qui === 1 ? 50 : 45); };
+    const joue = k => { if (fini || tour !== 1) return; sonne(k, 1); if (f.length === E.n) { fini = true; m(); msg('Le dernier coup, c’est Basile !'); return setTimeout(gagne, 1100); } tour = 2; m();
+      tm = setTimeout(() => { if (!z.isConnected || tour !== 2) return; const r = E.n - f.length, j = Math.min(r, r % 4 || 1 + Math.floor(Math.random() * 3)); sonne(j, 2); tour = f.length === E.n ? 0 : 1; m(); msg(tour ? `Octave sonne ${j} coup${j > 1 ? 's' : ''}.` : 'Octave a sonné le dernier… « Cela va de soi », dit-il. On recommence ?', tour ? 'concentre' : 'inquiet'); }, 800); };
+    const raz = () => { if (fini) return; clearTimeout(tm); f = []; tour = 1; m(); }; raz(); return raz;
+  },
   heure(z, E) {
     const v = [12, 0];
     z.innerHTML = `${cadran(...E.miroir)}<div class="cad heu"><div><button data-i="0" data-d="1" aria-label="Heure suivante">${FL(HAUT)}</button><b>12</b><button data-i="0" data-d="11" aria-label="Heure précédente">${FL(BAS)}</button></div><span>h</span><div><button data-i="1" data-d="5" aria-label="Plus cinq minutes">${FL(HAUT)}</button><b>00</b><button data-i="1" data-d="55" aria-label="Moins cinq minutes">${FL(BAS)}</button></div></div>`;
@@ -230,10 +269,10 @@ const JEUX = {
     const raz = () => { if (fini) return; c = [E.debut]; m(); }; raz(); return raz;
   },
   ordre(z, E) {
-    const v = ['', '', '', ''], P = E.sol.slice().sort();
-    z.innerHTML = `<div class="ordre">${v.map((_, i) => `<span>${i ? i + 1 + 'e' : '1er'}</span>`).join('')}${v.map((_, i) => `<button class="bt" aria-label="Réveil numéro ${i + 1}">Qui ?</button>`).join('')}</div>`;
-    $$('button', z).forEach((b, i) => b.onclick = () => { tic(); v[i] = P[(P.indexOf(v[i]) + 1) % 4]; b.textContent = v[i]; b.classList.add('on'); });
-    return () => v.includes('') ? null : new Set(v).size < 4 ? 'Il y a deux fois la même personne.' : v.every((x, i) => x === E.sol[i]) || 'Avec cet ordre, quelqu’un dit deux vérités, ou deux mensonges.';
+    const n = E.sol.length, v = Array(n).fill(''), P = E.sol.slice().sort();
+    z.innerHTML = `<div class="ordre" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${v.map((_, i) => `<span>${i ? i + 1 + 'e' : '1er'}</span>`).join('')}${v.map((_, i) => `<button class="bt" aria-label="Numéro ${i + 1}">${E.vide || 'Qui ?'}</button>`).join('')}</div>`;
+    $$('button', z).forEach((b, i) => b.onclick = () => { tic(); v[i] = P[(P.indexOf(v[i]) + 1) % n]; b.textContent = v[i]; b.classList.add('on'); });
+    return () => v.includes('') ? null : new Set(v).size < n ? E.double || 'Il y a deux fois la même personne.' : v.every((x, i) => x === E.sol[i]) || E.non || 'Avec cet ordre, quelqu’un dit deux vérités, ou deux mensonges.';
   },
   balance(z, E, { msg }) {
     // Le lingot creux n'est fixé qu'au dernier moment : la balance donne toujours la réponse la moins favorable.
@@ -383,7 +422,7 @@ const JEUX = {
 const fin = ch => dialogue(ch.fin, () => {
   S.chap++; save(); Son.minuit();
   const suite = EP.chap[S.chap], ids = IDS.filter(i => ENIGMES[i].lieu <= ch.dernier), sur = ids.reduce((a, i) => a + ENIGMES[i].pts, 0);
-  voir(`<h1 style="margin-top:auto">${ch.titre}</h1><img src="${im(ch.img)}" alt="" style="margin:0"><p>${ch.texte}</p><strong>${ids.reduce((a, i) => a + (S.res[i] || 0), 0)} points sur ${sur}</strong><button class="b or">${suite ? 'Chapitre suivant' : 'Retour au titre'}</button>`, 'ok');
+  voir(`<h1 style="margin-top:auto">${ch.titre}</h1><img src="${im(ch.img)}" alt="" style="margin:0"><p>${esc(ch.texte)}</p><strong>${ids.reduce((a, i) => a + (S.res[i] || 0), 0)} points sur ${sur}</strong><button class="b or">${suite ? 'Chapitre suivant' : 'Retour au titre'}</button>`, 'ok');
   $('.ok .b').onclick = () => { tic(); suite ? scene(suite.premier) : titre(); };
 });
 
@@ -393,7 +432,7 @@ const start = d => {
   if (lu && lu.v === 1) { S = { ...neuf(), ...lu }; if (lu.fini && !lu.chap) S.chap = 1; }
   Son.regle(S.son);
   titre();
-  setTimeout(() => [...LIEUX.map(l => l.id), ...EP.flous.map(f => f + '-flou'), ...Object.values(QUI).flatMap(q => Object.values(q.img)), 'carte'].forEach(n => { new Image().src = im(n); }), 300);
+  setTimeout(() => [...LIEUX.map(l => l.img || l.id), ...EP.flous.map(f => f + '-flou'), ...Object.values(QUI).flatMap(q => Object.values(q.img)), 'carte'].forEach(n => { new Image().src = im(n); }), 300);
 };
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ S }));
