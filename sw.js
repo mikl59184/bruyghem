@@ -1,5 +1,5 @@
 // Jeu jouable hors ligne. Changer VERSION à chaque mise à jour.
-const VERSION = 'bruyghem-1.4';
+const VERSION = 'bruyghem-1.5';
 const FICHIERS = ['./', 'index.html', 'data.js', 'game.js', 'musique.js', 'installer.js', 'manifest.json', 'icones/icone-192.png', 'icones/icone-180.png',
   ...['titre', 'carte', 'place', 'archives', 'ruelle', 'quai', 'beffroi', 'place-flou', 'archives-flou', 'ruelle-flou', 'quai-flou', 'beffroi-flou', 'aug-sourire', 'aug-pensive', 'aug-surprise', 'aug-inquiete', 'bas-joyeux', 'bas-inquiet', 'bas-concentre', 'boulangere', 'bourgmestre', 'archiviste', 'batelier', 'porteur'].map(n => `img/${n}.webp`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
